@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Alpha</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0a0a0f;--surface:#111118;--surface2:#16161f;--border:rgba(255,255,255,0.06);--text:#e4e4f0;--text-dim:#6a6a86;--bot-bubble:#17172a;--user-bubble:#1a1a40;--error:#f76a6a;--c1:#5b6af7;--c2:#a26af7}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);overflow:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(120px);opacity:0.09;pointer-events:none;z-index:0}
+.blob1{width:650px;height:650px;background:var(--c1);top:-220px;left:-220px}
+.blob2{width:550px;height:550px;background:var(--c2);bottom:-160px;right:-160px}
+#app{position:relative;z-index:1;display:flex;flex-direction:column;height:100dvh;max-width:820px;margin:0 auto}
+.chat-header{display:flex;align-items:center;gap:12px;padding:13px 20px;border-bottom:1px solid var(--border);background:rgba(10,10,15,0.93);backdrop-filter:blur(24px);flex-shrink:0}
+.header-logo{width:33px;height:33px;flex-shrink:0;filter:drop-shadow(0 0 10px rgba(91,106,247,0.55))}
+.header-title{font-family:'Syne',sans-serif;font-weight:800;font-size:19px;letter-spacing:-0.02em;background:linear-gradient(135deg,var(--c1),var(--c2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+#messages{flex:1;overflow-y:auto;padding:22px 18px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+#messages::-webkit-scrollbar{width:3px}
+#messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.07);border-radius:4px}
+.msg-row{display:flex;align-items:flex-end;gap:9px;animation:slideIn 0.22s ease}
+.msg-row.user{flex-direction:row-reverse}
+.msg-avatar{width:30px;height:30px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.msg-avatar svg{width:30px;height:30px;filter:drop-shadow(0 1px 6px rgba(91,106,247,0.4))}
+.user-icon{width:30px;height:30px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px}
+.msg-body{max-width:74%;display:flex;flex-direction:column;gap:3px}
+.msg-row.user .msg-body{align-items:flex-end}
+.bubble{padding:11px 15px;border-radius:15px;font-size:13.5px;line-height:1.75;word-break:break-word}
+.msg-row.bot .bubble{background:var(--bot-bubble);border:1px solid rgba(91,106,247,0.09);border-bottom-left-radius:4px}
+.msg-row.user .bubble{background:var(--user-bubble);border:1px solid rgba(91,106,247,0.18);border-bottom-right-radius:4px}
+.bubble.error{background:rgba(247,106,106,0.08);border-color:rgba(247,106,106,0.25);color:var(--error)}
+.msg-time{font-size:10px;color:var(--text-dim);font-style:italic;padding:0 2px}
+.alpha-loader{display:flex;align-items:center;gap:4px;padding:5px 2px}
+.alpha-loader .bar{width:3px;border-radius:3px;background:linear-gradient(180deg,var(--c2),var(--c1));animation:waveBar 1s ease-in-out infinite}
+.alpha-loader .bar:nth-child(1){height:7px;animation-delay:0s}
+.alpha-loader .bar:nth-child(2){height:14px;animation-delay:0.1s}
+.alpha-loader .bar:nth-child(3){height:20px;animation-delay:0.2s}
+.alpha-loader .bar:nth-child(4){height:14px;animation-delay:0.3s}
+.alpha-loader .bar:nth-child(5){height:7px;animation-delay:0.4s}
+@keyframes waveBar{0%,100%{transform:scaleY(1);opacity:0.4}50%{transform:scaleY(1.7);opacity:1}}
+.input-wrap{padding:14px 18px;border-top:1px solid var(--border);background:rgba(10,10,15,0.93);backdrop-filter:blur(20px);flex-shrink:0;display:flex;align-items:flex-end;gap:9px}
+#chat-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:13px;padding:11px 15px;color:var(--text);font-family:'DM Mono',monospace;font-size:13.5px;resize:none;max-height:140px;min-height:44px;outline:none;line-height:1.55;transition:border-color 0.2s,box-shadow 0.2s}
+#chat-input:focus{border-color:rgba(91,106,247,0.4);box-shadow:0 0 0 3px rgba(91,106,247,0.06)}
+#chat-input::placeholder{color:var(--text-dim);font-style:italic}
+#send-btn{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--c1),var(--c2));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform 0.2s,opacity 0.2s;box-shadow:0 2px 16px rgba(91,106,247,0.4)}
+#send-btn:hover:not(:disabled){transform:scale(1.07)}
+#send-btn:disabled{opacity:0.28;cursor:not-allowed}
+@keyframes slideIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div id="app">
+  <div class="chat-header">
+    <div class="header-logo">
+      <svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg" fill="none">
+        <defs>
+          <linearGradient id="hg1" x1="60" y1="0" x2="160" y2="180" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6ab8f7"/><stop offset="50%" stop-color="#5b6af7"/><stop offset="100%" stop-color="#a26af7"/>
+          </linearGradient>
+          <linearGradient id="hg2" x1="20" y1="80" x2="140" y2="240" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#a26af7"/><stop offset="100%" stop-color="#5b6af7"/>
+          </linearGradient>
+        </defs>
+        <path d="M100 5 C140 10,195 60,185 120 C175 170,140 195,100 210 C90 215,80 205,75 195 C60 165,55 130,65 95 C72 68,85 35,100 5Z" fill="url(#hg1)"/>
+        <path d="M85 60 C100 50,160 80,155 130 C150 165,120 185,90 195 C75 200,68 185,65 170 C58 145,60 110,72 85Z" fill="url(#hg2)" opacity="0.85"/>
+        <path d="M92 30 C105 55,115 90,110 130" stroke="white" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+        <path d="M75 190 L60 225 L90 210Z" fill="url(#hg2)"/>
+        <circle cx="70" cy="215" r="4" fill="white" opacity="0.9"/>
+        <path d="M68 205 C50 220,30 230,15 220 C30 215,50 210,68 205Z" fill="url(#hg2)" opacity="0.7"/>
+      </svg>
+    </div>
+    <div class="header-title">Alpha</div>
+  </div>
+  <div id="messages" role="log" aria-live="polite"></div>
+  <div class="input-wrap">
+    <textarea id="chat-input" placeholder="Ask Alpha anything…" rows="1" maxlength="2000" aria-label="Message"></textarea>
+    <button id="send-btn" aria-label="Send" disabled>
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+</div>
+<script>
+  const OLLAMA_URL = 'http://localhost:11434/api/chat';
+  const OLLAMA_MODEL = 'deepseek-r1:1.5b';
+
+  let isTyping = false, lc = 0;
+  const history = (() => { try { return JSON.parse(sessionStorage.getItem('alpha_h')||'[]'); } catch(e){ return []; } })();
+  const saveHist = () => { try { sessionStorage.setItem('alpha_h', JSON.stringify(history)); } catch(e){} };
+
+  const msgs = document.getElementById('messages');
+  const input = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('send-btn');
+
+  const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const time = () => new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const scroll = () => msgs.scrollTop = msgs.scrollHeight;
+  const clean = t => t.replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+  const md = t => t
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/`([^`\n]+)`/g,'<code style="background:rgba(255,255,255,0.08);padding:1px 6px;border-radius:5px;font-size:12px;">$1</code>')
+    .replace(/^#{1,3} (.+)$/gm,'<strong style="font-size:15px;display:block;margin-top:6px;">$1</strong>')
+    .replace(/\n/g,'<br>');
+
+  const logoSvg = () => {
+    const id = ++lc;
+    return `<svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <defs>
+        <linearGradient id="a${id}" x1="60" y1="0" x2="160" y2="180" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#6ab8f7"/><stop offset="50%" stop-color="#5b6af7"/><stop offset="100%" stop-color="#a26af7"/>
+        </linearGradient>
+        <linearGradient id="b${id}" x1="20" y1="80" x2="140" y2="240" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#a26af7"/><stop offset="100%" stop-color="#5b6af7"/>
+        </linearGradient>
+      </defs>
+      <path d="M100 5 C140 10,195 60,185 120 C175 170,140 195,100 210 C90 215,80 205,75 195 C60 165,55 130,65 95 C72 68,85 35,100 5Z" fill="url(#a${id})"/>
+      <path d="M85 60 C100 50,160 80,155 130 C150 165,120 185,90 195 C75 200,68 185,65 170 C58 145,60 110,72 85Z" fill="url(#b${id})" opacity="0.85"/>
+      <path d="M92 30 C105 55,115 90,110 130" stroke="white" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+      <path d="M75 190 L60 225 L90 210Z" fill="url(#b${id})"/>
+      <circle cx="70" cy="215" r="4" fill="white" opacity="0.9"/>
+      <path d="M68 205 C50 220,30 230,15 220 C30 215,50 210,68 205Z" fill="url(#b${id})" opacity="0.7"/>
+    </svg>`;
+  };
+
+  const addUser = (text, anim=true) => {
+    const d = document.createElement('div');
+    d.className = 'msg-row user';
+    if(!anim) d.style.animation='none';
+    d.innerHTML = `<div class="msg-body"><div class="bubble">${esc(text)}</div><div class="msg-time">${time()}</div></div><div class="msg-avatar"><div class="user-icon">👤</div></div>`;
+    msgs.appendChild(d); scroll();
+  };
+
+  const addBot = (text, anim=true) => {
+    const d = document.createElement('div');
+    d.className = 'msg-row bot';
+    if(!anim) d.style.animation='none';
+    d.innerHTML = `<div class="msg-avatar">${logoSvg()}</div><div class="msg-body"><div class="bubble">${md(text)}</div><div class="msg-time">${time()}</div></div>`;
+    msgs.appendChild(d); scroll();
+  };
+
+  const addErr = text => {
+    const d = document.createElement('div');
+    d.className = 'msg-row bot';
+    d.innerHTML = `<div class="msg-avatar">${logoSvg()}</div><div class="msg-body"><div class="bubble error">${md(text)}</div><div class="msg-time">${time()}</div></div>`;
+    msgs.appendChild(d); scroll();
+  };
+
+  const showLoader = () => {
+    const d = document.createElement('div');
+    d.className = 'msg-row bot'; d.id = 'loader';
+    d.innerHTML = `<div class="msg-avatar">${logoSvg()}</div><div class="msg-body"><div class="bubble" style="padding:9px 14px;"><div class="alpha-loader">${'<div class="bar"></div>'.repeat(5)}</div></div></div>`;
+    msgs.appendChild(d); scroll();
+  };
+  const hideLoader = () => document.getElementById('loader')?.remove();
+
+  async function callOllama(text) {
+    const res = await fetch(OLLAMA_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: OLLAMA_MODEL,
+        messages: [
+          { role: 'system', content: 'You are Alpha, a smart, friendly, and helpful AI assistant. Be warm, clear, and concise.' },
+          ...history.slice(-10).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content })),
+          { role: 'user', content: text }
+        ],
+        stream: true
+      })
+    });
+    if (!res.ok) throw new Error(`Status ${res.status}`);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let fullText = '';
+
+    hideLoader();
+    const streamRow = document.createElement('div');
+    streamRow.className = 'msg-row bot'; streamRow.id = 'stream-row';
+    streamRow.innerHTML = `<div class="msg-avatar">${logoSvg()}</div><div class="msg-body"><div class="bubble" id="stream-bubble"> </div><div class="msg-time">${time()}</div></div>`;
+    msgs.appendChild(streamRow);
+    const streamBubble = document.getElementById('stream-bubble');
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      for (const line of decoder.decode(value,{stream:true}).split('\n')) {
+        if (!line.trim()) continue;
+        try { fullText += JSON.parse(line).message?.content || ''; streamBubble.innerHTML = md(clean(fullText)||'…'); scroll(); } catch(_) {}
+      }
+    }
+    document.getElementById('stream-row')?.remove();
+    return clean(fullText) || '(no response)';
+  }
+
+  async function send(text) {
+    text = text.trim().slice(0,2000);
+    if (!text || isTyping) return;
+    addUser(text);
+    history.push({role:'user',content:text}); saveHist();
+    isTyping = true; sendBtn.disabled = true;
+    input.value = ''; input.style.height = 'auto';
+    showLoader();
+    try {
+      const reply = await callOllama(text);
+      addBot(reply);
+      history.push({role:'assistant',content:reply}); saveHist();
+    } catch(e) {
+      hideLoader();
+      document.getElementById('stream-row')?.remove();
+      addErr('**Cannot connect to Ollama.**\n\nMake sure you ran this command in terminal:\n\n`ollama run deepseek-r1:1.5b`\n\nOllama must be running before opening this file.');
+    } finally {
+      isTyping = false;
+      sendBtn.disabled = !input.value.trim();
+      input.focus();
+    }
+  }
+
+  input.addEventListener('input', () => { sendBtn.disabled = !input.value.trim(); input.style.height='auto'; input.style.height=Math.min(input.scrollHeight,140)+'px'; });
+  input.addEventListener('keydown', e => { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!sendBtn.disabled)send(input.value);} });
+  sendBtn.addEventListener('click', () => { if(!sendBtn.disabled) send(input.value); });
+
+  if (history.length > 0) {
+    history.forEach(m => m.role==='assistant' ? addBot(m.content,false) : addUser(m.content,false));
+    scroll();
+  } else {
+    const welcome = "Hi there! 👋 I'm **Alpha**, your AI assistant. How can I help you today?";
+    addBot(welcome);
+    history.push({role:'assistant',content:welcome}); saveHist();
+  }
+  input.focus();
+</script>
+</body>
+</html>
